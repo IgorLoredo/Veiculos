@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
@@ -71,7 +70,7 @@ public class CurrencyService {
             if (value != null) {
                 return new BigDecimal(value);
             }
-        } catch (RedisConnectionFailureException | DataAccessException ex) {
+        } catch (DataAccessException ex) {
             log.debug("Redis indisponivel, seguindo sem cache: {}", ex.getMessage());
         }
         return null;
@@ -88,7 +87,7 @@ public class CurrencyService {
     private void cacheRate(BigDecimal rate) {
         try {
             redisTemplate.opsForValue().set(CACHE_KEY, rate.toPlainString(), Duration.ofMinutes(ttlMinutes));
-        } catch (RedisConnectionFailureException | DataAccessException ex) {
+        } catch (DataAccessException ex) {
             log.debug("Falha ao gravar no Redis: {}", ex.getMessage());
         }
         localCacheRate.set(rate);

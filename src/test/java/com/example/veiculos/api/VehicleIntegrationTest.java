@@ -26,6 +26,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -97,6 +99,58 @@ class VehicleIntegrationTest {
         assertThat(reportList).isNotEmpty();
     }
 
+    @Test
+    void userRoleCannotCreateVehicles() throws Exception {
+        String userToken = obtainToken("user", "user123");
+        VehicleRequest request = new VehicleRequest("Kwid", "Renault", 2023, "Branco", "Hatch", "QRS1T23", new BigDecimal("70000"));
+
+        mockMvc.perform(post("/veiculos")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void softDeleteShouldHideFromListAndDetail() throws Exception {
+        String token = obtainToken("admin", "admin123");
+        VehicleResponse created = createVehicle(token, new VehicleRequest("HB20", "Hyundai", 2024, "Azul", "Hatch", "TUV2W34", new BigDecimal("110000")));
+
+        mockMvc.perform(delete("/veiculos/" + created.id())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/veiculos")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
+
+        mockMvc.perform(get("/veiculos/" + created.id())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void patchShouldUpdateSelectedFields() throws Exception {
+        String token = obtainToken("admin", "admin123");
+        VehicleResponse created = createVehicle(token, new VehicleRequest("Tracker", "Chevrolet", 2024, "Branco", "SUV", "WXY3Z45", new BigDecimal("150000")));
+
+        String patchPayload = """
+                {
+                  "cor": "Preto",
+                  "precoBrl": 140000
+                }
+                """;
+
+        mockMvc.perform(patch("/veiculos/" + created.id())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(patchPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cor").value("Preto"))
+                .andExpect(jsonPath("$.precoBrl").value(140000));
+    }
+
     private String obtainToken(String user, String password) throws Exception {
         String payload = """
                 {"username":"%s","password":"%s"}
@@ -109,5 +163,15 @@ class VehicleIntegrationTest {
 
         JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
         return node.get("token").asText();
+    }
+
+    private VehicleResponse createVehicle(String token, VehicleRequest request) throws Exception {
+        MvcResult createResult = mockMvc.perform(post("/veiculos")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readValue(createResult.getResponse().getContentAsString(), VehicleResponse.class);
     }
 }

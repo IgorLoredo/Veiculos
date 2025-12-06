@@ -52,6 +52,7 @@ public class Vehicle {
     @Column(nullable = false, scale = 2, precision = 15, name = "preco_usd")
     private BigDecimal precoUsd;
 
+    @Builder.Default
     @Column(nullable = false)
     private Boolean ativo = Boolean.TRUE;
 
