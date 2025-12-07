@@ -6,6 +6,7 @@ import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
+import com.example.veiculos.application.port.out.CurrencyPort;
 import com.example.veiculos.repository.VehicleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ class VehicleServiceTest {
     private VehicleRepository vehicleRepository;
 
     @MockBean
-    private CurrencyService currencyService;
+    private CurrencyPort currencyService;
 
     @BeforeEach
     void setup() {
@@ -47,6 +48,9 @@ class VehicleServiceTest {
         given(currencyService.convertBrlToUsd(any(BigDecimal.class)))
                 .willAnswer(inv -> ((BigDecimal) inv.getArgument(0))
                         .divide(new BigDecimal("5.00"), 2, RoundingMode.HALF_UP));
+        given(currencyService.convertBrlToUsd(any(BigDecimal.class), any(BigDecimal.class)))
+                .willAnswer(inv -> ((BigDecimal) inv.getArgument(0))
+                        .divide((BigDecimal) inv.getArgument(1), 2, RoundingMode.HALF_UP));
     }
 
     @Test
@@ -130,6 +134,19 @@ class VehicleServiceTest {
     }
 
     @Test
+    void findVehiclesShouldReturnInactiveWhenRequested() {
+        VehicleResponse inactive = vehicleService.createVehicle(
+                new VehicleRequest("Siena", "Fiat", 2012, "Prata", "Sedan", "AAA1B23", new BigDecimal("25000")));
+        vehicleService.softDelete(inactive.id());
+
+        VehicleFilter filter = VehicleFilter.builder().ativo(false).build();
+        var page = vehicleService.findVehicles(filter, PageRequest.of(0, 5));
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.content().getFirst().ativo()).isFalse();
+    }
+
+    @Test
     void shouldFilterByBrandAndColor() {
         vehicleService.createVehicle(new VehicleRequest("Pulse", "Fiat", 2024, "Vermelha", "SUV compacto", "ABC2D34", new BigDecimal("120000")));
         vehicleService.createVehicle(new VehicleRequest("Corolla", "Toyota", 2022, "Preto", "Sedan", "DEF3G45", new BigDecimal("150000")));
@@ -153,5 +170,55 @@ class VehicleServiceTest {
 
         VehiclePatchRequest emptyPatch = new VehiclePatchRequest(null, null, null, null, null, null, null, null);
         assertThrows(BusinessException.class, () -> vehicleService.patchVehicle(created.id(), emptyPatch));
+    }
+
+    @Test
+    void updateVehicleShouldReplaceAllFields() {
+        VehicleResponse created = vehicleService.createVehicle(
+                new VehicleRequest("Gol", "VW", 2015, "Branco", "Hatch", "BBB1C23", new BigDecimal("40000")));
+
+        VehicleRequest update = new VehicleRequest("Argo", "Fiat", 2022, "Vermelho", "Hatch premium", "CCC2D34", new BigDecimal("70000"));
+        VehicleResponse updated = vehicleService.updateVehicle(created.id(), update);
+
+        assertThat(updated.modelo()).isEqualTo("Argo");
+        assertThat(updated.marca()).isEqualTo("Fiat");
+        assertThat(updated.ano()).isEqualTo(2022);
+        assertThat(updated.cor()).isEqualTo("Vermelho");
+        assertThat(updated.descricao()).contains("premium");
+        assertThat(updated.placa()).isEqualTo("CCC2D34");
+        assertThat(updated.precoUsd()).isEqualByComparingTo(new BigDecimal("14000.00"));
+    }
+
+    @Test
+    void patchVehicleShouldUpdateOptionalFieldsIncludingPlate() {
+        VehicleResponse created = vehicleService.createVehicle(
+                new VehicleRequest("HB20", "Hyundai", 2020, "Branco", "Hatch", "DDD3E45", new BigDecimal("60000")));
+
+        VehiclePatchRequest patch = new VehiclePatchRequest(
+                "HB20S", "Hyundai", 2021, "Preto", "Sedan compacto", "EEE4F56", new BigDecimal("65000"), true);
+
+        VehicleResponse updated = vehicleService.patchVehicle(created.id(), patch);
+
+        assertThat(updated.modelo()).isEqualTo("HB20S");
+        assertThat(updated.marca()).isEqualTo("Hyundai");
+        assertThat(updated.ano()).isEqualTo(2021);
+        assertThat(updated.cor()).isEqualTo("Preto");
+        assertThat(updated.descricao()).contains("Sedan");
+        assertThat(updated.placa()).isEqualTo("EEE4F56");
+        assertThat(updated.precoUsd()).isEqualByComparingTo(new BigDecimal("13000.00"));
+        assertThat(updated.ativo()).isTrue();
+    }
+
+    @Test
+    void findVehiclesShouldAllowValidPriceRange() {
+        vehicleService.createVehicle(new VehicleRequest("Model Y", "Tesla", 2024, "Preto", "SUV", "FFF5G67", new BigDecimal("250000")));
+
+        VehicleFilter filter = VehicleFilter.builder()
+                .minPrecoUsd(new BigDecimal("20000"))
+                .maxPrecoUsd(new BigDecimal("60000"))
+                .build();
+
+        var page = vehicleService.findVehicles(filter, PageRequest.of(0, 5));
+        assertThat(page.content()).isNotEmpty();
     }
 }

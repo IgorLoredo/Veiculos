@@ -6,8 +6,8 @@ import com.example.veiculos.api.dto.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
-import com.example.veiculos.service.CurrencyService;
-import com.example.veiculos.service.VehicleService;
+import com.example.veiculos.application.port.in.VehicleUseCase;
+import com.example.veiculos.application.port.out.CurrencyPort;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,8 +28,8 @@ import java.util.Optional;
 @Slf4j
 public class VehicleController {
 
-    private final VehicleService vehicleService;
-    private final CurrencyService currencyService;
+    private final VehicleUseCase vehicleService;
+    private final CurrencyPort currencyService;
 
     @GetMapping
     public PagedResponse<VehicleResponse> list(

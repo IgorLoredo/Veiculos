@@ -7,6 +7,7 @@ import com.example.veiculos.core.exception.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -58,6 +59,14 @@ public class GlobalExceptionHandler {
     public ApiError handleExternal(ExternalServiceException ex, HttpServletRequest request) {
         log.error("External service error path={}", request.getRequestURI());
         return ApiError.of(HttpStatus.BAD_GATEWAY.value(), HttpStatus.BAD_GATEWAY.getReasonPhrase(), ex.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public ApiError handleDataAccess(DataAccessException ex, HttpServletRequest request) {
+        log.error("Database error path={}", request.getRequestURI());
+        return ApiError.of(HttpStatus.SERVICE_UNAVAILABLE.value(), HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(),
+                "Servico indisponivel, tente novamente", request.getRequestURI());
     }
 
     @ExceptionHandler(Exception.class)

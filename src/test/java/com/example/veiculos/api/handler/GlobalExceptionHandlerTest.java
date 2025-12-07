@@ -5,7 +5,9 @@ import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.ExternalServiceException;
 import com.example.veiculos.core.exception.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,5 +50,15 @@ class GlobalExceptionHandlerTest {
         ApiError error = handler.handleGeneric(new RuntimeException("boom"), request("/any"));
         assertThat(error.status()).isEqualTo(500);
         assertThat(error.message()).isEqualTo("Erro inesperado");
+    }
+
+    @Test
+    @DisplayName("Deve retornar 503 quando ocorrer erro de acesso a dados")
+    void shouldHandleDataAccess() {
+        DataAccessResourceFailureException ex = new DataAccessResourceFailureException("db down");
+        ApiError error = handler.handleDataAccess(ex, request("/veiculos"));
+        assertThat(error.status()).isEqualTo(503);
+        assertThat(error.error()).isEqualTo("Service Unavailable");
+        assertThat(error.message()).isEqualTo("Servico indisponivel, tente novamente");
     }
 }

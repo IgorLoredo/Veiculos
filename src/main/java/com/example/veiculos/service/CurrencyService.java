@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class CurrencyService {
+public class CurrencyService implements com.example.veiculos.application.port.out.CurrencyPort {
 
     private static final String CACHE_KEY = "usd-brl-rate";
 
@@ -55,6 +55,10 @@ public class CurrencyService {
 
     public BigDecimal convertBrlToUsd(BigDecimal valueBrl) {
         BigDecimal rate = getUsdBrlRate();
+        return convertBrlToUsd(valueBrl, rate);
+    }
+
+    public BigDecimal convertBrlToUsd(BigDecimal valueBrl, BigDecimal rate) {
         if (rate == null || rate.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ExternalServiceException("Cotacao USD/BRL invalida");
         }

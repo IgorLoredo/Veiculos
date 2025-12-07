@@ -1,11 +1,12 @@
 package com.example.veiculos.repository;
 
 import com.example.veiculos.api.dto.BrandReportItem;
+import com.example.veiculos.api.dto.VehicleFilter;
 import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.repository.VehicleSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -46,8 +47,8 @@ public class VehicleRepositoryAdapter implements VehicleRepositoryPort {
     }
 
     @Override
-    public Page<Vehicle> findAll(Specification<Vehicle> specification, Pageable pageable) {
-        return repository.findAll(specification, pageable);
+    public Page<Vehicle> findAllByFilter(VehicleFilter filter, Pageable pageable) {
+        return repository.findAll(VehicleSpecifications.build(filter), pageable);
     }
 
     @Override

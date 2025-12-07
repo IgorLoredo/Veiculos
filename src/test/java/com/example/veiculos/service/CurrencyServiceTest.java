@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
@@ -113,6 +114,15 @@ class CurrencyServiceTest {
     }
 
     @Test
+    void convertUsdToBrlShouldUseRate() {
+        given(valueOps.get("usd-brl-rate")).willReturn("4.00");
+
+        BigDecimal brl = currencyService.convertUsdToBrl(new BigDecimal("25.00"));
+
+        assertThat(brl).isEqualByComparingTo("100.00");
+    }
+
+    @Test
     void shouldUseLocalCacheWhenRedisIsEmpty() {
         given(valueOps.get("usd-brl-rate")).willReturn(null);
         @SuppressWarnings("unchecked")
@@ -147,5 +157,98 @@ class CurrencyServiceTest {
         BigDecimal cached = currencyService.getUsdBrlRate();
         assertThat(cached).isEqualByComparingTo("5.20");
         verify(restTemplate).getForObject("https://economia.awesomeapi.com.br/json/last/USD-BRL", Map.class);
+    }
+
+    @Test
+    void shouldThrowWhenRateInvalidOnConvertBrlToUsd() {
+        given(valueOps.get("usd-brl-rate")).willReturn("0");
+
+        assertThatThrownBy(() -> currencyService.convertBrlToUsd(new BigDecimal("10.00")))
+                .isInstanceOf(com.example.veiculos.core.exception.ExternalServiceException.class);
+    }
+
+    @Test
+    void shouldIgnoreRedisReadFailures() {
+        willThrow(new DataAccessResourceFailureException("redis down"))
+                .given(valueOps).get("usd-brl-rate");
+
+        Map<String, Object> awesome = new HashMap<>();
+        Map<String, String> usd = new HashMap<>();
+        usd.put("bid", "4.10");
+        awesome.put("USDBRL", usd);
+        given(restTemplate.getForObject("https://economia.awesomeapi.com.br/json/last/USD-BRL", Map.class))
+                .willReturn(awesome);
+
+        BigDecimal rate = currencyService.getUsdBrlRate();
+        assertThat(rate).isEqualByComparingTo("4.10");
+    }
+
+    @Test
+    void shouldIgnoreExpiredLocalCache() {
+        given(valueOps.get("usd-brl-rate")).willReturn(null);
+        @SuppressWarnings("unchecked")
+        AtomicReference<BigDecimal> localRate = (AtomicReference<BigDecimal>) ReflectionTestUtils.getField(currencyService, "localCacheRate");
+        @SuppressWarnings("unchecked")
+        AtomicReference<Instant> localExpiry = (AtomicReference<Instant>) ReflectionTestUtils.getField(currencyService, "localCacheExpiry");
+        localRate.set(new BigDecimal("4.50"));
+        localExpiry.set(Instant.now().minusSeconds(5));
+
+        Map<String, Object> awesome = new HashMap<>();
+        Map<String, String> usd = new HashMap<>();
+        usd.put("bid", "5.30");
+        awesome.put("USDBRL", usd);
+        given(restTemplate.getForObject("https://economia.awesomeapi.com.br/json/last/USD-BRL", Map.class))
+                .willReturn(awesome);
+
+        BigDecimal rate = currencyService.getUsdBrlRate();
+        assertThat(rate).isEqualByComparingTo("5.30");
+    }
+
+    @Test
+    void shouldFallbackWhenAwesomeReturnsBidNull() {
+        given(valueOps.get("usd-brl-rate")).willReturn(null);
+        Map<String, Object> awesome = new HashMap<>();
+        awesome.put("USDBRL", new HashMap<String, String>()); // bid null
+        given(restTemplate.getForObject("https://economia.awesomeapi.com.br/json/last/USD-BRL", Map.class))
+                .willReturn(awesome);
+
+        Map<String, Object> frankfurter = new HashMap<>();
+        Map<String, String> rates = new HashMap<>();
+        rates.put("BRL", "4.70");
+        frankfurter.put("rates", rates);
+        given(restTemplate.getForObject("https://api.frankfurter.app/latest?from=USD&to=BRL", Map.class))
+                .willReturn(frankfurter);
+
+        BigDecimal rate = currencyService.getUsdBrlRate();
+        assertThat(rate).isEqualByComparingTo("4.70");
+    }
+
+    @Test
+    void shouldFallbackWhenAwesomeThrows() {
+        given(valueOps.get("usd-brl-rate")).willReturn(null);
+        willThrow(new RestClientException("fail"))
+                .given(restTemplate).getForObject("https://economia.awesomeapi.com.br/json/last/USD-BRL", Map.class);
+
+        Map<String, Object> frankfurter = new HashMap<>();
+        Map<String, String> rates = new HashMap<>();
+        rates.put("BRL", "4.60");
+        frankfurter.put("rates", rates);
+        given(restTemplate.getForObject("https://api.frankfurter.app/latest?from=USD&to=BRL", Map.class))
+                .willReturn(frankfurter);
+
+        BigDecimal rate = currencyService.getUsdBrlRate();
+        assertThat(rate).isEqualByComparingTo("4.60");
+    }
+
+    @Test
+    void shouldThrowWhenFrankfurterThrowsAfterAwesomeFailure() {
+        given(valueOps.get("usd-brl-rate")).willReturn(null);
+        given(restTemplate.getForObject("https://economia.awesomeapi.com.br/json/last/USD-BRL", Map.class))
+                .willReturn(null);
+        willThrow(new RestClientException("frankfurter down"))
+                .given(restTemplate).getForObject("https://api.frankfurter.app/latest?from=USD&to=BRL", Map.class);
+
+        assertThatThrownBy(() -> currencyService.getUsdBrlRate())
+                .isInstanceOf(com.example.veiculos.core.exception.ExternalServiceException.class);
     }
 }

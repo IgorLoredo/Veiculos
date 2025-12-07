@@ -2,8 +2,8 @@ package com.example.veiculos.api;
 
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.repository.VehicleRepository;
-import com.example.veiculos.service.CurrencyService;
-import com.example.veiculos.service.VehicleService;
+import com.example.veiculos.application.port.out.CurrencyPort;
+import com.example.veiculos.application.port.in.VehicleUseCase;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,10 +45,10 @@ class VehicleControllerTest {
     private VehicleRepository vehicleRepository;
 
     @Autowired
-    private VehicleService vehicleService;
+    private VehicleUseCase vehicleService;
 
     @MockBean
-    private CurrencyService currencyService;
+    private CurrencyPort currencyService;
 
     @BeforeEach
     void setup() {
@@ -61,6 +61,9 @@ class VehicleControllerTest {
         given(currencyService.convertBrlToUsd(any(BigDecimal.class)))
                 .willAnswer(inv -> ((BigDecimal) inv.getArgument(0))
                         .divide(new BigDecimal("5.00"), 2, RoundingMode.HALF_UP));
+        given(currencyService.convertBrlToUsd(any(BigDecimal.class), any(BigDecimal.class)))
+                .willAnswer(inv -> ((BigDecimal) inv.getArgument(0))
+                        .divide((BigDecimal) inv.getArgument(1), 2, RoundingMode.HALF_UP));
     }
 
     @Test

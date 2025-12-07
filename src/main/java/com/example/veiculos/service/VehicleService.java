@@ -6,11 +6,12 @@ import com.example.veiculos.api.dto.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
+import com.example.veiculos.application.port.in.VehicleUseCase;
+import com.example.veiculos.application.port.out.CurrencyPort;
+import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
 import com.example.veiculos.domain.Vehicle;
-import com.example.veiculos.repository.VehicleRepository;
-import com.example.veiculos.repository.VehicleSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -24,10 +25,10 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class VehicleService {
+public class VehicleService implements VehicleUseCase {
 
-    private final VehicleRepository repository;
-    private final CurrencyService currencyService;
+    private final VehicleRepositoryPort repository;
+    private final CurrencyPort currencyPort;
 
     public PagedResponse<VehicleResponse> findVehicles(VehicleFilter filter, Pageable pageable) {
         if (filter.minPrecoUsdOpt().isPresent() && filter.maxPrecoUsdOpt().isPresent()
@@ -37,15 +38,15 @@ public class VehicleService {
         log.debug("Finding vehicles page={} size={} filterMarcaPresent={} filterAnoPresent={} filterCorPresent={}",
                 pageable.getPageNumber(), pageable.getPageSize(),
                 filter.marcaOpt().isPresent(), filter.anoOpt().isPresent(), filter.corOpt().isPresent());
-        BigDecimal rate = currencyService.getUsdBrlRate();
-        Page<VehicleResponse> page = repository.findAll(VehicleSpecifications.build(filter), pageable)
+        BigDecimal rate = currencyPort.getUsdBrlRate();
+        Page<VehicleResponse> page = repository.findAllByFilter(filter, pageable)
                 .map(vehicle -> toResponse(vehicle, rate));
         return PagedResponse.from(page);
     }
 
     public VehicleResponse getVehicle(Long id) {
         log.debug("Fetching vehicle id={}", id);
-        BigDecimal rate = currencyService.getUsdBrlRate();
+        BigDecimal rate = currencyPort.getUsdBrlRate();
         Vehicle vehicle = repository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new NotFoundException("Veiculo nao encontrado"));
         return toResponse(vehicle, rate);
@@ -54,8 +55,9 @@ public class VehicleService {
     @Transactional
     public VehicleResponse createVehicle(VehicleRequest request) {
         log.info("Creating vehicle model={} brand={}", request.modelo(), request.marca());
+        BigDecimal rate = currencyPort.getUsdBrlRate();
         validatePlate(request.placa(), null);
-        BigDecimal usd = currencyService.convertBrlToUsd(request.precoBrl());
+        BigDecimal usd = currencyPort.convertBrlToUsd(request.precoBrl(), rate);
         Vehicle vehicle = Vehicle.builder()
                 .modelo(request.modelo())
                 .marca(request.marca())
@@ -67,16 +69,17 @@ public class VehicleService {
                 .ativo(true)
                 .build();
         Vehicle saved = repository.save(vehicle);
-        return toResponse(saved, currencyService.getUsdBrlRate());
+        return toResponse(saved, rate);
     }
 
     @Transactional
     public VehicleResponse updateVehicle(Long id, VehicleRequest request) {
         log.info("Updating vehicle id={} model={} brand={}", id, request.modelo(), request.marca());
+        BigDecimal rate = currencyPort.getUsdBrlRate();
         Vehicle existing = repository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new NotFoundException("Veiculo nao encontrado"));
         validatePlate(request.placa(), id);
-        BigDecimal usd = currencyService.convertBrlToUsd(request.precoBrl());
+        BigDecimal usd = currencyPort.convertBrlToUsd(request.precoBrl(), rate);
         existing.setModelo(request.modelo());
         existing.setMarca(request.marca());
         existing.setAno(request.ano());
@@ -85,12 +88,13 @@ public class VehicleService {
         existing.setPlaca(request.placa().toUpperCase());
         existing.setPrecoUsd(usd);
         Vehicle saved = repository.save(existing);
-        return toResponse(saved, currencyService.getUsdBrlRate());
+        return toResponse(saved, rate);
     }
 
     @Transactional
     public VehicleResponse patchVehicle(Long id, VehiclePatchRequest request) {
         log.info("Patching vehicle id={} fieldsProvided=true", id);
+        BigDecimal rate = currencyPort.getUsdBrlRate();
         Vehicle existing = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Veiculo nao encontrado"));
 
@@ -118,13 +122,13 @@ public class VehicleService {
             existing.setDescricao(request.descricao());
         }
         if (request.precoBrl() != null) {
-            existing.setPrecoUsd(currencyService.convertBrlToUsd(request.precoBrl()));
+            existing.setPrecoUsd(currencyPort.convertBrlToUsd(request.precoBrl(), rate));
         }
         if (request.ativo() != null) {
             existing.setAtivo(request.ativo());
         }
         Vehicle saved = repository.save(existing);
-        return toResponse(saved, currencyService.getUsdBrlRate());
+        return toResponse(saved, rate);
     }
 
     @Transactional
@@ -172,7 +176,7 @@ public class VehicleService {
                 vehicle.getDescricao(),
                 vehicle.getPlaca(),
                 vehicle.getPrecoUsd(),
-                currencyService.convertUsdToBrl(vehicle.getPrecoUsd(), rate),
+                currencyPort.convertUsdToBrl(vehicle.getPrecoUsd(), rate),
                 vehicle.getAtivo(),
                 vehicle.getCriadoEm(),
                 vehicle.getAtualizadoEm()

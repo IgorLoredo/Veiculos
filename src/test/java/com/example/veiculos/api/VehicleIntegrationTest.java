@@ -3,7 +3,7 @@ package com.example.veiculos.api;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
 import com.example.veiculos.repository.VehicleRepository;
-import com.example.veiculos.service.CurrencyService;
+import com.example.veiculos.application.port.out.CurrencyPort;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -46,7 +46,7 @@ class VehicleIntegrationTest {
     private VehicleRepository vehicleRepository;
 
     @MockBean
-    private CurrencyService currencyService;
+    private CurrencyPort currencyService;
 
     @BeforeEach
     void setup() {
@@ -59,6 +59,9 @@ class VehicleIntegrationTest {
         given(currencyService.convertBrlToUsd(any(BigDecimal.class)))
                 .willAnswer(inv -> ((BigDecimal) inv.getArgument(0))
                         .divide(new BigDecimal("5.00"), 2, RoundingMode.HALF_UP));
+        given(currencyService.convertBrlToUsd(any(BigDecimal.class), any(BigDecimal.class)))
+                .willAnswer(inv -> ((BigDecimal) inv.getArgument(0))
+                        .divide((BigDecimal) inv.getArgument(1), 2, RoundingMode.HALF_UP));
     }
 
     @Test
