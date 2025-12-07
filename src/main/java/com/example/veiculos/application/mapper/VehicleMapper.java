@@ -3,7 +3,7 @@ package com.example.veiculos.application.mapper;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
 import com.example.veiculos.application.port.out.CurrencyPort;
-import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.domain.model.Vehicle;
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

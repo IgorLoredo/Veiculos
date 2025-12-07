@@ -13,7 +13,7 @@ import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
-import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.domain.model.Vehicle;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;

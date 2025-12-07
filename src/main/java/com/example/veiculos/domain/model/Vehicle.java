@@ -1,4 +1,4 @@
-package com.example.veiculos.domain;
+package com.example.veiculos.domain.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

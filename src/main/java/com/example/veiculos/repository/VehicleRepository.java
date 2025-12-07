@@ -1,7 +1,7 @@
 package com.example.veiculos.repository;
 
 import com.example.veiculos.api.dto.BrandReportItem;
-import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.domain.model.Vehicle;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;

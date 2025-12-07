@@ -1,7 +1,7 @@
 package com.example.veiculos.repository;
 
 import com.example.veiculos.application.query.VehicleFilter;
-import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.domain.model.Vehicle;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;

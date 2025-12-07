@@ -10,7 +10,7 @@ import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
-import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.domain.model.Vehicle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;

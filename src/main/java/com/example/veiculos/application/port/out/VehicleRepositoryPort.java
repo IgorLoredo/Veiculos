@@ -2,7 +2,7 @@ package com.example.veiculos.application.port.out;
 
 import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.application.query.VehicleFilter;
-import com.example.veiculos.domain.Vehicle;
+import com.example.veiculos.domain.model.Vehicle;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.util.List;
