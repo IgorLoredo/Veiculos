@@ -2,6 +2,8 @@ package com.example.veiculos.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.MalformedJwtException;
+import com.example.veiculos.infrastructure.adapters.input.web.security.JwtAuthenticationFilter;
+import com.example.veiculos.infrastructure.adapters.input.web.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

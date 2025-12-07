@@ -1,6 +1,6 @@
 package com.example.veiculos.domain;
 
-import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.core.domain.model.Vehicle;
 
 import org.junit.jupiter.api.Test;
 

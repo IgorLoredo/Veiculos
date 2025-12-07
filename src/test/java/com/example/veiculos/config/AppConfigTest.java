@@ -1,5 +1,6 @@
 package com.example.veiculos.config;
 
+import com.example.veiculos.infrastructure.config.AppConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.web.client.RestTemplate;

@@ -1,8 +1,11 @@
 package com.example.veiculos.api;
 
-import com.example.veiculos.api.dto.AuthRequest;
-import com.example.veiculos.api.dto.AuthResponse;
-import com.example.veiculos.application.port.in.AuthUseCase;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.dto.AuthRequest;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.dto.AuthResponse;
+import com.example.veiculos.application.dto.AuthRequestDto;
+import com.example.veiculos.application.dto.AuthResponseDto;
+import com.example.veiculos.core.ports.in.AuthUseCase;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.AuthController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,13 +28,14 @@ class AuthControllerTest {
     @Test
     void shouldAuthenticateAndReturnToken() {
         AuthRequest request = new AuthRequest("admin", "secret");
-        AuthResponse expected = new AuthResponse("jwt-token", 1800L);
+        AuthResponseDto expectedDto = new AuthResponseDto("jwt-token", 1800L);
 
-        when(authUseCase.login(request)).thenReturn(expected);
+        when(authUseCase.login(new AuthRequestDto(request.username(), request.password()))).thenReturn(expectedDto);
 
         AuthResponse response = authController.login(request);
 
-        assertThat(response).isEqualTo(expected);
-        verify(authUseCase).login(request);
+        assertThat(response.token()).isEqualTo(expectedDto.token());
+        assertThat(response.expiresInSeconds()).isEqualTo(expectedDto.expiresIn());
+        verify(authUseCase).login(new AuthRequestDto(request.username(), request.password()));
     }
 }

@@ -1,9 +1,9 @@
 package com.example.veiculos.api;
 
-import com.example.veiculos.api.dto.VehicleRequest;
-import com.example.veiculos.api.dto.VehicleResponse;
-import com.example.veiculos.repository.VehicleRepository;
-import com.example.veiculos.application.port.out.CurrencyPort;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.dto.VehicleRequest;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.dto.VehicleResponse;
+import com.example.veiculos.infrastructure.adapters.output.persistence.jpa.VehicleRepository;
+import com.example.veiculos.core.ports.out.CurrencyPort;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

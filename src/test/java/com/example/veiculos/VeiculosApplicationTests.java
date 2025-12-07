@@ -1,6 +1,6 @@
 package com.example.veiculos;
 
-import com.example.veiculos.service.CurrencyService;
+import com.example.veiculos.infrastructure.adapters.output.external.CurrencyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -1,5 +1,7 @@
 package com.example.veiculos.service;
 
+import com.example.veiculos.infrastructure.adapters.output.external.CurrencyService;
+import com.example.veiculos.core.domain.exception.ExternalServiceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -101,7 +103,7 @@ class CurrencyServiceTest {
                 .willReturn(null);
 
         assertThatThrownBy(() -> currencyService.getUsdBrlRate())
-                .isInstanceOf(com.example.veiculos.core.exception.ExternalServiceException.class);
+                .isInstanceOf(ExternalServiceException.class);
     }
 
     @Test
@@ -164,7 +166,7 @@ class CurrencyServiceTest {
         given(valueOps.get("usd-brl-rate")).willReturn("0");
 
         assertThatThrownBy(() -> currencyService.convertBrlToUsd(new BigDecimal("10.00")))
-                .isInstanceOf(com.example.veiculos.core.exception.ExternalServiceException.class);
+                .isInstanceOf(ExternalServiceException.class);
     }
 
     @Test
@@ -249,6 +251,6 @@ class CurrencyServiceTest {
                 .given(restTemplate).getForObject("https://api.frankfurter.app/latest?from=USD&to=BRL", Map.class);
 
         assertThatThrownBy(() -> currencyService.getUsdBrlRate())
-                .isInstanceOf(com.example.veiculos.core.exception.ExternalServiceException.class);
+                .isInstanceOf(ExternalServiceException.class);
     }
 }

@@ -2,8 +2,8 @@ package com.example.veiculos.application.mapper;
 
 import com.example.veiculos.application.command.VehicleUpsertCommand;
 import com.example.veiculos.application.dto.VehicleView;
-import com.example.veiculos.application.port.out.CurrencyPort;
-import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.core.ports.out.CurrencyPort;
+import com.example.veiculos.core.domain.model.Vehicle;
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

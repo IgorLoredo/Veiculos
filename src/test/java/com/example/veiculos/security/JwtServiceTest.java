@@ -1,5 +1,6 @@
 package com.example.veiculos.security;
 
+import com.example.veiculos.infrastructure.adapters.input.web.security.JwtService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

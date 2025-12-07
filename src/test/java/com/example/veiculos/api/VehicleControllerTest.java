@@ -1,10 +1,10 @@
 package com.example.veiculos.api;
 
-import com.example.veiculos.api.dto.VehicleRequest;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.dto.VehicleRequest;
 import com.example.veiculos.application.command.VehicleUpsertCommand;
-import com.example.veiculos.application.port.in.VehicleUseCase;
-import com.example.veiculos.application.port.out.CurrencyPort;
-import com.example.veiculos.repository.VehicleRepository;
+import com.example.veiculos.core.ports.in.VehicleUseCase;
+import com.example.veiculos.core.ports.out.CurrencyPort;
+import com.example.veiculos.infrastructure.adapters.output.persistence.jpa.VehicleRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

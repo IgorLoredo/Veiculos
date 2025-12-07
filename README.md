@@ -1,13 +1,14 @@
 ## Desafio Tinnova - API de Veiculos
 
-API REST em Spring Boot para gestao de veiculos com autenticação JWT, conversao de preco para USD com cache em Redis, filtros, paginacao e documentacao via Swagger.
+API REST em Spring Boot para gestao de veiculos com autenticacao JWT, conversao de preco para USD com cache em Redis, filtros, paginacao e documentacao via Swagger.
 
 ### Arquitetura (Hexagonal)
-- Dominio (`domain`): entidades e regras de negocio.
-- Aplicacao (`application`): commands/queries/view models e ports. `VehicleService` implementa `VehicleUseCase`/`VehicleReportUseCase`, orquestrando validacoes, conversao de moeda e chamada das portas de saida.
-- Adaptador de entrada: REST em `api`, com DTOs especificos e `VehicleApiMapper` traduzindo HTTP -> commands e views -> respostas.
-- Adaptadores de saida: `repository` (JPA + Specifications) implementa `VehicleRepositoryPort`; `service/CurrencyService` implementa `CurrencyPort` usando RestTemplate + Redis/local cache.
-- Os filtros de preco chegam em BRL na borda e sao convertidos para USD dentro do caso de uso antes de atingir o repositório, mantendo a API desacoplada do detalhe de persistencia.
+- Dominio (`core/domain`): entidades e regras de negocio.
+- Portas (`core/ports`): entrada/saida para casos de uso e integracoes.
+- Aplicacao (`application`): commands/queries/view models e orquestracao de casos de uso (`application/service/VehicleService` implementa `VehicleUseCase`/`VehicleReportUseCase`).
+- Adaptador de entrada: REST em `infrastructure/adapters/input/web/rest` (DTOs + `VehicleApiMapper`) traduz HTTP -> commands/views.
+- Adaptadores de saida: `infrastructure/adapters/output/persistence/jpa` (JPA + Specifications) implementa `VehicleRepositoryPort`; `infrastructure/adapters/output/external/CurrencyService` implementa `CurrencyPort` usando RestTemplate + Redis/local cache.
+- Filtros de preco chegam em BRL na borda e sao convertidos para USD dentro do caso de uso antes de atingir o repositorio.
 
 ### Como executar localmente
 - Requisitos: Java 21+, Maven Wrapper (mvnw) incluso. Redis e opcional para cache de cotacao (sem Redis o cache cai para memoria local).
@@ -50,7 +51,7 @@ Configure `SPRING_REDIS_HOST`/`SPRING_REDIS_PORT` se tiver um Redis acessivel; c
 
 ### Testes
 - Executar: `./mvnw test`
-- Cobertura inclui servicos (placa duplicada, filtros, patch invalido), controllers (401/403/409 e payload de erro), repositório (filtros e constraint de placa) e integracao completa (login -> criar -> listar/filtrar -> detalhar -> relatorio).
+- Cobertura inclui servicos (placa duplicada, filtros, patch invalido), controllers (401/403/409 e payload de erro), repositorio (filtros e constraint de placa) e integracao completa (login -> criar -> listar/filtrar -> detalhar -> relatorio).
 
 ### Credenciais de exemplo
 - ADMIN: `admin / admin123`

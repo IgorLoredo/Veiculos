@@ -1,9 +1,10 @@
 package com.example.veiculos.api.handler;
 
-import com.example.veiculos.api.dto.ApiError;
-import com.example.veiculos.core.exception.BusinessException;
-import com.example.veiculos.core.exception.ExternalServiceException;
-import com.example.veiculos.core.exception.NotFoundException;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.dto.ApiError;
+import com.example.veiculos.core.domain.exception.BusinessException;
+import com.example.veiculos.core.domain.exception.ExternalServiceException;
+import com.example.veiculos.core.domain.exception.NotFoundException;
+import com.example.veiculos.infrastructure.adapters.input.web.rest.GlobalExceptionHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
