@@ -2,7 +2,7 @@ package com.example.veiculos.application.port.in;
 
 import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.api.dto.PagedResponse;
-import com.example.veiculos.application.model.VehicleFilter;
+import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;

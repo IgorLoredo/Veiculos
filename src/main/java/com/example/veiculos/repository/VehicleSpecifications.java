@@ -1,6 +1,6 @@
 package com.example.veiculos.repository;
 
-import com.example.veiculos.application.model.VehicleFilter;
+import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.domain.Vehicle;
 import org.springframework.data.jpa.domain.Specification;
 

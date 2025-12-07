@@ -1,6 +1,6 @@
 package com.example.veiculos.service;
 
-import com.example.veiculos.application.model.VehicleFilter;
+import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
