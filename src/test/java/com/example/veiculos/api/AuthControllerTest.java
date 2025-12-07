@@ -2,21 +2,14 @@ package com.example.veiculos.api;
 
 import com.example.veiculos.api.dto.AuthRequest;
 import com.example.veiculos.api.dto.AuthResponse;
-import com.example.veiculos.security.JwtService;
+import com.example.veiculos.application.port.in.AuthUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,10 +17,7 @@ import static org.mockito.Mockito.when;
 class AuthControllerTest {
 
     @Mock
-    private AuthenticationManager authenticationManager;
-
-    @Mock
-    private JwtService jwtService;
+    private AuthUseCase authUseCase;
 
     @InjectMocks
     private AuthController authController;
@@ -35,25 +25,13 @@ class AuthControllerTest {
     @Test
     void shouldAuthenticateAndReturnToken() {
         AuthRequest request = new AuthRequest("admin", "secret");
-        UserDetails userDetails = User.withUsername("admin")
-                .password("pwd")
-                .roles("ADMIN", "USER")
-                .build();
-        Authentication auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        AuthResponse expected = new AuthResponse("jwt-token", 1800L);
 
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(jwtService.generateToken("admin", userDetails.getAuthorities())).thenReturn("jwt-token");
-        when(jwtService.getExpirationSeconds()).thenReturn(1800L);
+        when(authUseCase.login(request)).thenReturn(expected);
 
         AuthResponse response = authController.login(request);
 
-        assertThat(response.token()).isEqualTo("jwt-token");
-        assertThat(response.expiresInSeconds()).isEqualTo(1800L);
-
-        ArgumentCaptor<UsernamePasswordAuthenticationToken> captor = ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);
-        verify(authenticationManager).authenticate(captor.capture());
-        assertThat(captor.getValue().getPrincipal()).isEqualTo("admin");
-        assertThat(captor.getValue().getCredentials()).isEqualTo("secret");
-        verify(jwtService).generateToken("admin", userDetails.getAuthorities());
+        assertThat(response).isEqualTo(expected);
+        verify(authUseCase).login(request);
     }
 }

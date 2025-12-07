@@ -2,10 +2,11 @@ package com.example.veiculos.api;
 
 import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.api.dto.PagedResponse;
-import com.example.veiculos.api.dto.VehicleFilter;
+import com.example.veiculos.application.model.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
+import com.example.veiculos.application.port.in.VehicleReportUseCase;
 import com.example.veiculos.application.port.in.VehicleUseCase;
 import com.example.veiculos.application.port.out.CurrencyPort;
 import jakarta.validation.Valid;
@@ -29,6 +30,7 @@ import java.util.Optional;
 public class VehicleController {
 
     private final VehicleUseCase vehicleService;
+    private final VehicleReportUseCase vehicleReportUseCase;
     private final CurrencyPort currencyService;
 
     @GetMapping
@@ -64,7 +66,7 @@ public class VehicleController {
     @GetMapping("/relatorios/por-marca")
     public List<BrandReportItem> reportPorMarca() {
         log.info("Generate report by marca");
-        return vehicleService.reportByMarca();
+        return vehicleReportUseCase.reportByMarca();
     }
 
     @PostMapping

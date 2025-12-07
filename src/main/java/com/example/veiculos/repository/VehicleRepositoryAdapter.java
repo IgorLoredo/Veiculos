@@ -1,7 +1,7 @@
 package com.example.veiculos.repository;
 
 import com.example.veiculos.api.dto.BrandReportItem;
-import com.example.veiculos.api.dto.VehicleFilter;
+import com.example.veiculos.application.model.VehicleFilter;
 import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.domain.Vehicle;
 import com.example.veiculos.repository.VehicleSpecifications;

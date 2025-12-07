@@ -1,4 +1,4 @@
-package com.example.veiculos.api.dto;
+package com.example.veiculos.application.query;
 
 import lombok.Builder;
 

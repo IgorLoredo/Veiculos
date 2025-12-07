@@ -1,6 +1,6 @@
 package com.example.veiculos.repository;
 
-import com.example.veiculos.api.dto.VehicleFilter;
+import com.example.veiculos.application.model.VehicleFilter;
 import com.example.veiculos.domain.Vehicle;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

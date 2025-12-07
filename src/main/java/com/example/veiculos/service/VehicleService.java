@@ -2,13 +2,15 @@ package com.example.veiculos.service;
 
 import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.api.dto.PagedResponse;
-import com.example.veiculos.api.dto.VehicleFilter;
+import com.example.veiculos.application.model.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
 import com.example.veiculos.application.port.in.VehicleUseCase;
+import com.example.veiculos.application.port.in.VehicleReportUseCase;
 import com.example.veiculos.application.port.out.CurrencyPort;
 import com.example.veiculos.application.port.out.VehicleRepositoryPort;
+import com.example.veiculos.application.mapper.VehicleMapper;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
 import com.example.veiculos.domain.Vehicle;
@@ -25,10 +27,11 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class VehicleService implements VehicleUseCase {
+public class VehicleService implements VehicleUseCase, VehicleReportUseCase {
 
     private final VehicleRepositoryPort repository;
     private final CurrencyPort currencyPort;
+    private final VehicleMapper vehicleMapper;
 
     public PagedResponse<VehicleResponse> findVehicles(VehicleFilter filter, Pageable pageable) {
         if (filter.minPrecoUsdOpt().isPresent() && filter.maxPrecoUsdOpt().isPresent()
@@ -58,16 +61,7 @@ public class VehicleService implements VehicleUseCase {
         BigDecimal rate = currencyPort.getUsdBrlRate();
         validatePlate(request.placa(), null);
         BigDecimal usd = currencyPort.convertBrlToUsd(request.precoBrl(), rate);
-        Vehicle vehicle = Vehicle.builder()
-                .modelo(request.modelo())
-                .marca(request.marca())
-                .ano(request.ano())
-                .cor(request.cor())
-                .descricao(request.descricao())
-                .placa(request.placa().toUpperCase())
-                .precoUsd(usd)
-                .ativo(true)
-                .build();
+        Vehicle vehicle = vehicleMapper.toEntity(request, usd);
         Vehicle saved = repository.save(vehicle);
         return toResponse(saved, rate);
     }
@@ -140,6 +134,7 @@ public class VehicleService implements VehicleUseCase {
         repository.save(existing);
     }
 
+    @Override
     public List<BrandReportItem> reportByMarca() {
         log.info("Aggregating vehicles by marca");
         return repository.aggregateByMarca();
@@ -167,19 +162,6 @@ public class VehicleService implements VehicleUseCase {
     }
 
     private VehicleResponse toResponse(Vehicle vehicle, BigDecimal rate) {
-        return new VehicleResponse(
-                vehicle.getId(),
-                vehicle.getModelo(),
-                vehicle.getMarca(),
-                vehicle.getAno(),
-                vehicle.getCor(),
-                vehicle.getDescricao(),
-                vehicle.getPlaca(),
-                vehicle.getPrecoUsd(),
-                currencyPort.convertUsdToBrl(vehicle.getPrecoUsd(), rate),
-                vehicle.getAtivo(),
-                vehicle.getCriadoEm(),
-                vehicle.getAtualizadoEm()
-        );
+        return vehicleMapper.toResponse(vehicle, rate, currencyPort);
     }
 }

@@ -1,6 +1,7 @@
 package com.example.veiculos.application.port.out;
 
 import com.example.veiculos.api.dto.BrandReportItem;
+import com.example.veiculos.application.model.VehicleFilter;
 import com.example.veiculos.domain.Vehicle;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,6 @@ public interface VehicleRepositoryPort {
     Optional<Vehicle> findByIdAndAtivoTrue(Long id);
     Optional<Vehicle> findById(Long id);
     Vehicle save(Vehicle vehicle);
-    Page<Vehicle> findAllByFilter(com.example.veiculos.api.dto.VehicleFilter filter, Pageable pageable);
+    Page<Vehicle> findAllByFilter(VehicleFilter filter, Pageable pageable);
     List<BrandReportItem> aggregateByMarca();
 }
