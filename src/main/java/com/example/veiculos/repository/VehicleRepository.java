@@ -2,6 +2,7 @@ package com.example.veiculos.repository;
 
 import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.domain.model.valueobjects.Placa;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -12,9 +13,9 @@ import java.util.Optional;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, Long>, JpaSpecificationExecutor<Vehicle> {
 
-    boolean existsByPlaca(String placa);
+    boolean existsByPlaca(Placa placa);
 
-    boolean existsByPlacaAndIdNot(String placa, Long id);
+    boolean existsByPlacaAndIdNot(Placa placa, Long id);
 
     Optional<Vehicle> findByIdAndAtivoTrue(Long id);
 

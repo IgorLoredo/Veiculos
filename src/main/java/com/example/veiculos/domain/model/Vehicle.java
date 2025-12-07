@@ -1,6 +1,9 @@
 package com.example.veiculos.domain.model;
 
+import com.example.veiculos.domain.model.valueobjects.Placa;
+import com.example.veiculos.domain.model.valueobjects.Preco;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -46,11 +49,11 @@ public class Vehicle {
     @Column(nullable = false, length = 255)
     private String descricao;
 
-    @Column(nullable = false, length = 15)
-    private String placa;
+    @Embedded
+    private Placa placa;
 
-    @Column(nullable = false, scale = 2, precision = 15, name = "preco_usd")
-    private BigDecimal precoUsd;
+    @Embedded
+    private Preco preco;
 
     @Builder.Default
     @Column(nullable = false)

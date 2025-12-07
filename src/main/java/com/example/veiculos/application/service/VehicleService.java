@@ -14,6 +14,8 @@ import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
 import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.domain.model.valueobjects.Placa;
+import com.example.veiculos.domain.model.valueobjects.Preco;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -83,8 +85,8 @@ public class VehicleService implements VehicleUseCase, VehicleReportUseCase {
         existing.setAno(request.ano());
         existing.setCor(request.cor());
         existing.setDescricao(request.descricao());
-        existing.setPlaca(request.placa().toUpperCase());
-        existing.setPrecoUsd(usd);
+        existing.setPlaca(Placa.of(request.placa()));
+        existing.setPreco(Preco.usd(usd));
         Vehicle saved = repository.save(existing);
         return toResponse(saved, rate);
     }
@@ -103,7 +105,7 @@ public class VehicleService implements VehicleUseCase, VehicleReportUseCase {
 
         if (request.placa() != null) {
             validatePlate(request.placa(), id);
-            existing.setPlaca(request.placa().toUpperCase());
+            existing.setPlaca(Placa.of(request.placa()));
         }
         if (request.modelo() != null) {
             existing.setModelo(request.modelo());
@@ -121,7 +123,7 @@ public class VehicleService implements VehicleUseCase, VehicleReportUseCase {
             existing.setDescricao(request.descricao());
         }
         if (request.precoBrl() != null) {
-            existing.setPrecoUsd(currencyPort.convertBrlToUsd(request.precoBrl(), rate));
+            existing.setPreco(Preco.usd(currencyPort.convertBrlToUsd(request.precoBrl(), rate)));
         }
         if (request.ativo() != null) {
             existing.setAtivo(request.ativo());

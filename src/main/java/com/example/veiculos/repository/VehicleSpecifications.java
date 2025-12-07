@@ -37,10 +37,10 @@ public final class VehicleSpecifications {
     }
 
     private static Specification<Vehicle> minPrice(java.util.Optional<BigDecimal> value) {
-        return (root, query, builder) -> value.map(val -> builder.greaterThanOrEqualTo(root.get("precoUsd"), val)).orElse(null);
+        return (root, query, builder) -> value.map(val -> builder.greaterThanOrEqualTo(root.get("preco").get("valor"), val)).orElse(null);
     }
 
     private static Specification<Vehicle> maxPrice(java.util.Optional<BigDecimal> value) {
-        return (root, query, builder) -> value.map(val -> builder.lessThanOrEqualTo(root.get("precoUsd"), val)).orElse(null);
+        return (root, query, builder) -> value.map(val -> builder.lessThanOrEqualTo(root.get("preco").get("valor"), val)).orElse(null);
     }
 }

@@ -2,6 +2,8 @@ package com.example.veiculos.repository;
 
 import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.domain.model.valueobjects.Placa;
+import com.example.veiculos.domain.model.valueobjects.Preco;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -27,8 +29,8 @@ class VehicleRepositoryTest {
                 .ano(2024)
                 .cor("Vermelha")
                 .descricao("SUV")
-                .placa("ABC1D23")
-                .precoUsd(new BigDecimal("20000"))
+                .placa(Placa.of("ABC1D23"))
+                .preco(Preco.usd(new BigDecimal("20000")))
                 .build();
         Vehicle v2 = Vehicle.builder()
                 .modelo("Corolla")
@@ -36,8 +38,8 @@ class VehicleRepositoryTest {
                 .ano(2022)
                 .cor("Preto")
                 .descricao("Sedan")
-                .placa("DEF4G56")
-                .precoUsd(new BigDecimal("15000"))
+                .placa(Placa.of("DEF4G56"))
+                .preco(Preco.usd(new BigDecimal("15000")))
                 .build();
         Vehicle v3 = Vehicle.builder()
                 .modelo("Uno")
@@ -45,8 +47,8 @@ class VehicleRepositoryTest {
                 .ano(2010)
                 .cor("Branco")
                 .descricao("Hatch")
-                .placa("HIJ7K89")
-                .precoUsd(new BigDecimal("8000"))
+                .placa(Placa.of("HIJ7K89"))
+                .preco(Preco.usd(new BigDecimal("8000")))
                 .ativo(false)
                 .build();
         repository.saveAll(List.of(v1, v2, v3));
@@ -59,7 +61,7 @@ class VehicleRepositoryTest {
 
         var results = repository.findAll(VehicleSpecifications.build(filter));
         assertThat(results).hasSize(1);
-        assertThat(results.getFirst().getPlaca()).isEqualTo("ABC1D23");
+        assertThat(results.getFirst().getPlaca().getValor()).isEqualTo("ABC1D23");
     }
 
     @Test
@@ -70,8 +72,8 @@ class VehicleRepositoryTest {
                 .ano(2023)
                 .cor("Branco")
                 .descricao("EV")
-                .placa("TES1L23")
-                .precoUsd(new BigDecimal("50000"))
+                .placa(Placa.of("TES1L23"))
+                .preco(Preco.usd(new BigDecimal("50000")))
                 .build();
         Vehicle v2 = Vehicle.builder()
                 .modelo("Model 3")
@@ -79,8 +81,8 @@ class VehicleRepositoryTest {
                 .ano(2024)
                 .cor("Preto")
                 .descricao("EV")
-                .placa("TES1L23")
-                .precoUsd(new BigDecimal("40000"))
+                .placa(Placa.of("TES1L23"))
+                .preco(Preco.usd(new BigDecimal("40000")))
                 .build();
 
         repository.saveAndFlush(v1);

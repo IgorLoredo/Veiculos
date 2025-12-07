@@ -1,15 +1,25 @@
 package com.example.veiculos.domain.model.valueobjects;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
  * Value object para placa com normalizacao e validacao do padrao brasileiro (ABC1D23).
  */
-public final class Placa {
+@Embeddable
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Placa {
     private static final Pattern PADRAO = Pattern.compile("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$");
 
-    private final String valor;
+    @Column(name = "placa", nullable = false, length = 15)
+    private String valor;
 
     private Placa(String valorNormalizado) {
         this.valor = valorNormalizado;

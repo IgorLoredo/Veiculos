@@ -11,6 +11,8 @@ import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
 import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.domain.model.valueobjects.Placa;
+import com.example.veiculos.domain.model.valueobjects.Preco;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -183,8 +185,8 @@ class VehicleServiceTest {
                 .ano(2024)
                 .cor("Prata")
                 .descricao("Desc")
-                .placa(plate)
-                .precoUsd(new BigDecimal("10000"))
+                .placa(Placa.of(plate))
+                .preco(Preco.usd(new BigDecimal("10000")))
                 .ativo(true)
                 .build();
     }

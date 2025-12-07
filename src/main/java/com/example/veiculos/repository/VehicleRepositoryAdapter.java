@@ -4,6 +4,7 @@ import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.domain.model.Vehicle;
+import com.example.veiculos.domain.model.valueobjects.Placa;
 import com.example.veiculos.repository.VehicleSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,12 +24,12 @@ public class VehicleRepositoryAdapter implements VehicleRepositoryPort {
 
     @Override
     public boolean existsByPlaca(String placa) {
-        return repository.existsByPlaca(placa);
+        return repository.existsByPlaca(Placa.of(placa));
     }
 
     @Override
     public boolean existsByPlacaAndIdNot(String placa, Long id) {
-        return repository.existsByPlacaAndIdNot(placa, id);
+        return repository.existsByPlacaAndIdNot(Placa.of(placa), id);
     }
 
     @Override
