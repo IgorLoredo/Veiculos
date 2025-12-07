@@ -10,6 +10,7 @@ import com.example.veiculos.service.CurrencyService;
 import com.example.veiculos.service.VehicleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -24,6 +25,7 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/veiculos")
 @RequiredArgsConstructor
+@Slf4j
 public class VehicleController {
 
     private final VehicleService vehicleService;
@@ -39,6 +41,9 @@ public class VehicleController {
             @RequestParam Optional<Boolean> ativo,
             @PageableDefault(sort = "criadoEm", direction = Sort.Direction.DESC) Pageable pageable
     ) {
+        log.info("List vehicles page={} size={} filtersProvided={}",
+                pageable.getPageNumber(), pageable.getPageSize(),
+                marca.isPresent() || ano.isPresent() || cor.isPresent() || minPreco.isPresent() || maxPreco.isPresent() || ativo.isPresent());
         VehicleFilter filter = VehicleFilter.builder()
                 .marca(marca.orElse(null))
                 .ano(ano.orElse(null))
@@ -52,11 +57,13 @@ public class VehicleController {
 
     @GetMapping("/{id}")
     public VehicleResponse detail(@PathVariable Long id) {
+        log.info("Get vehicle detail id={}", id);
         return vehicleService.getVehicle(id);
     }
 
     @GetMapping("/relatorios/por-marca")
     public List<BrandReportItem> reportPorMarca() {
+        log.info("Generate report by marca");
         return vehicleService.reportByMarca();
     }
 
@@ -64,18 +71,21 @@ public class VehicleController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse create(@Valid @RequestBody VehicleRequest request) {
+        log.info("Create vehicle model={} brand={}", request.modelo(), request.marca());
         return vehicleService.createVehicle(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse update(@PathVariable Long id, @Valid @RequestBody VehicleRequest request) {
+        log.info("Update vehicle id={} model={} brand={}", id, request.modelo(), request.marca());
         return vehicleService.updateVehicle(id, request);
     }
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse patch(@PathVariable Long id, @Valid @RequestBody VehiclePatchRequest request) {
+        log.info("Patch vehicle id={} fieldsProvided=true", id);
         return vehicleService.patchVehicle(id, request);
     }
 
@@ -83,6 +93,7 @@ public class VehicleController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
+        log.info("Soft delete vehicle id={}", id);
         vehicleService.softDelete(id);
     }
 }

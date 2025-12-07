@@ -5,6 +5,7 @@ import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
 import com.example.veiculos.core.exception.BusinessException;
+import com.example.veiculos.core.exception.NotFoundException;
 import com.example.veiculos.repository.VehicleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,78 @@ class VehicleServiceTest {
         vehicleService.createVehicle(request);
 
         assertThrows(BusinessException.class, () -> vehicleService.createVehicle(request));
+    }
+
+    @Test
+    void shouldFailWhenPriceRangeInvalid() {
+        VehicleFilter filter = VehicleFilter.builder()
+                .minPrecoUsd(new BigDecimal("20000"))
+                .maxPrecoUsd(new BigDecimal("10000"))
+                .build();
+
+        assertThrows(BusinessException.class, () -> vehicleService.findVehicles(filter, PageRequest.of(0, 5)));
+    }
+
+    @Test
+    void shouldThrowNotFoundOnGetInvalidId() {
+        assertThrows(NotFoundException.class, () -> vehicleService.getVehicle(999L));
+    }
+
+    @Test
+    void shouldThrowNotFoundOnUpdateInvalidId() {
+        VehicleRequest request = new VehicleRequest("Focus", "Ford", 2018, "Cinza", "Hatch", "ZZZ1Z23", new BigDecimal("80000"));
+        assertThrows(NotFoundException.class, () -> vehicleService.updateVehicle(999L, request));
+    }
+
+    @Test
+    void patchShouldUpdatePriceAndStatus() {
+        VehicleResponse created = vehicleService.createVehicle(
+                new VehicleRequest("Civic", "Honda", 2021, "Azul", "Sedan", "GHI4J56", new BigDecimal("90000")));
+
+        VehiclePatchRequest patch = new VehiclePatchRequest(null, null, null, null, null, null, new BigDecimal("100000"), false);
+        VehicleResponse updated = vehicleService.patchVehicle(created.id(), patch);
+
+        assertThat(updated.precoUsd()).isEqualByComparingTo(new BigDecimal("20000.00"));
+        assertThat(updated.ativo()).isFalse();
+    }
+
+    @Test
+    void softDeleteShouldRemoveFromActiveQueries() {
+        VehicleResponse created = vehicleService.createVehicle(
+                new VehicleRequest("Corolla", "Toyota", 2022, "Preto", "Sedan", "JKL7M89", new BigDecimal("150000")));
+
+        vehicleService.softDelete(created.id());
+
+        VehicleFilter filter = VehicleFilter.builder().build();
+        var page = vehicleService.findVehicles(filter, PageRequest.of(0, 10));
+        assertThat(page.content()).isEmpty();
+    }
+
+    @Test
+    void updateShouldRejectDuplicatePlateOnDifferentId() {
+        VehicleResponse v1 = vehicleService.createVehicle(
+                new VehicleRequest("HRV", "Honda", 2024, "Branco", "SUV", "MNO1P23", new BigDecimal("200000")));
+        VehicleResponse v2 = vehicleService.createVehicle(
+                new VehicleRequest("Tracker", "Chevrolet", 2024, "Prata", "SUV", "QRS4T56", new BigDecimal("180000")));
+
+        VehicleRequest updateRequest = new VehicleRequest("Tracker", "Chevrolet", 2024, "Prata", "SUV", "MNO1P23", new BigDecimal("180000"));
+
+        assertThrows(BusinessException.class, () -> vehicleService.updateVehicle(v2.id(), updateRequest));
+    }
+
+    @Test
+    void findVehiclesShouldDefaultToActiveTrue() {
+        VehicleResponse active = vehicleService.createVehicle(
+                new VehicleRequest("Pulse", "Fiat", 2024, "Vermelho", "SUV", "TUV8W90", new BigDecimal("120000")));
+        VehicleResponse inactive = vehicleService.createVehicle(
+                new VehicleRequest("Uno", "Fiat", 2010, "Branco", "Hatch", "XYZ1Z23", new BigDecimal("30000")));
+        vehicleService.softDelete(inactive.id());
+
+        VehicleFilter filter = VehicleFilter.builder().build();
+        var page = vehicleService.findVehicles(filter, PageRequest.of(0, 10));
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.content().getFirst().id()).isEqualTo(active.id());
     }
 
     @Test

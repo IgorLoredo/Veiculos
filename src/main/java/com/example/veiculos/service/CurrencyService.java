@@ -37,14 +37,17 @@ public class CurrencyService {
     public BigDecimal getUsdBrlRate() {
         BigDecimal cachedRedis = readFromRedis();
         if (cachedRedis != null) {
+            log.info("Using USD/BRL rate from Redis cache");
             return cachedRedis;
         }
 
         BigDecimal cachedLocal = readLocalCache();
         if (cachedLocal != null) {
+            log.info("Using USD/BRL rate from local cache");
             return cachedLocal;
         }
 
+        log.info("Fetching USD/BRL rate from external APIs");
         BigDecimal rate = fetchRateFromApis();
         cacheRate(rate);
         return rate;
@@ -52,6 +55,9 @@ public class CurrencyService {
 
     public BigDecimal convertBrlToUsd(BigDecimal valueBrl) {
         BigDecimal rate = getUsdBrlRate();
+        if (rate == null || rate.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ExternalServiceException("Cotacao USD/BRL invalida");
+        }
         return valueBrl.divide(rate, 2, RoundingMode.HALF_UP);
     }
 
@@ -92,6 +98,7 @@ public class CurrencyService {
         }
         localCacheRate.set(rate);
         localCacheExpiry.set(Instant.now().plus(Duration.ofMinutes(ttlMinutes)));
+        log.info("Cached USD/BRL rate ttlMinutes={}", ttlMinutes);
     }
 
     private BigDecimal fetchRateFromApis() {
@@ -114,6 +121,7 @@ public class CurrencyService {
             if (bid == null) {
                 return Optional.empty();
             }
+            log.debug("Fetched rate from AwesomeAPI");
             return Optional.of(new BigDecimal(bid.toString()));
         } catch (RestClientException ex) {
             log.warn("API Awesome falhou: {}", ex.getMessage());
@@ -132,6 +140,7 @@ public class CurrencyService {
             if (brl == null) {
                 return Optional.empty();
             }
+            log.debug("Fetched rate from Frankfurter");
             return Optional.of(new BigDecimal(brl.toString()));
         } catch (RestClientException ex) {
             log.warn("API Frankfurter falhou: {}", ex.getMessage());
