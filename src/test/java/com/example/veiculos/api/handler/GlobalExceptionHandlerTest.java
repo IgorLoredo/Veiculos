@@ -1,0 +1,52 @@
+package com.example.veiculos.api.handler;
+
+import com.example.veiculos.api.dto.ApiError;
+import com.example.veiculos.core.exception.BusinessException;
+import com.example.veiculos.core.exception.ExternalServiceException;
+import com.example.veiculos.core.exception.NotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    private HttpServletRequest request(String uri) {
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.setRequestURI(uri);
+        return req;
+    }
+
+    @Test
+    void shouldHandleNotFound() {
+        ApiError error = handler.handleNotFound(new NotFoundException("nao achei"), request("/veiculos/99"));
+        assertThat(error.status()).isEqualTo(404);
+        assertThat(error.message()).contains("nao achei");
+        assertThat(error.path()).isEqualTo("/veiculos/99");
+    }
+
+    @Test
+    void shouldHandleBusinessConflict() {
+        ApiError error = handler.handleBusiness(new BusinessException("duplicado"), request("/veiculos"));
+        assertThat(error.status()).isEqualTo(409);
+        assertThat(error.message()).contains("duplicado");
+        assertThat(error.error()).isEqualTo("Conflict");
+    }
+
+    @Test
+    void shouldHandleExternalService() {
+        ApiError error = handler.handleExternal(new ExternalServiceException("falhou api"), request("/cotacao"));
+        assertThat(error.status()).isEqualTo(502);
+        assertThat(error.message()).contains("falhou api");
+    }
+
+    @Test
+    void shouldHandleGeneric() {
+        ApiError error = handler.handleGeneric(new RuntimeException("boom"), request("/any"));
+        assertThat(error.status()).isEqualTo(500);
+        assertThat(error.message()).isEqualTo("Erro inesperado");
+    }
+}
