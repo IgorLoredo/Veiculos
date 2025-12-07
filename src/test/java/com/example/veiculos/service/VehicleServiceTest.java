@@ -1,22 +1,21 @@
-package com.example.veiculos.application.service;
+package com.example.veiculos.service;
 
-import com.example.veiculos.api.dto.PagedResponse;
-import com.example.veiculos.api.dto.VehiclePatchRequest;
-import com.example.veiculos.api.dto.VehicleRequest;
-import com.example.veiculos.api.dto.VehicleResponse;
+import com.example.veiculos.application.command.VehiclePatchCommand;
+import com.example.veiculos.application.command.VehicleUpsertCommand;
+import com.example.veiculos.application.dto.BrandReport;
+import com.example.veiculos.application.dto.PageResult;
+import com.example.veiculos.application.dto.VehicleView;
 import com.example.veiculos.application.mapper.VehicleMapper;
 import com.example.veiculos.application.port.out.CurrencyPort;
 import com.example.veiculos.application.port.out.VehicleRepositoryPort;
 import com.example.veiculos.application.query.VehicleFilter;
+import com.example.veiculos.application.query.VehicleSearchQuery;
 import com.example.veiculos.core.exception.BusinessException;
 import com.example.veiculos.core.exception.NotFoundException;
 import com.example.veiculos.domain.model.Vehicle;
-import com.example.veiculos.domain.model.valueobjects.Placa;
-import com.example.veiculos.domain.model.valueobjects.Preco;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.data.domain.Page;
@@ -47,7 +46,6 @@ class VehicleServiceTest {
 
     private VehicleMapper vehicleMapper = Mappers.getMapper(VehicleMapper.class);
 
-    @InjectMocks
     private VehicleService vehicleService;
 
     @BeforeEach
@@ -71,18 +69,18 @@ class VehicleServiceTest {
         Page<Vehicle> page = new PageImpl<>(List.of(vehicle), pageable, 1);
         given(repository.findAllByFilter(any(VehicleFilter.class), eq(pageable))).willReturn(page);
 
-        PagedResponse<VehicleResponse> result = vehicleService.findVehicles(VehicleFilter.builder().build(), pageable);
+        PageResult<VehicleView> result = vehicleService.findVehicles(VehicleSearchQuery.builder().build(), pageable);
 
         assertThat(result.content()).hasSize(1);
     }
 
     @Test
     void shouldThrowOnMinGreaterThanMax() {
-        VehicleFilter filter = VehicleFilter.builder()
-                .minPrecoUsd(new BigDecimal("10"))
-                .maxPrecoUsd(new BigDecimal("5"))
+        VehicleSearchQuery query = VehicleSearchQuery.builder()
+                .minPrecoBrl(new BigDecimal("10"))
+                .maxPrecoBrl(new BigDecimal("5"))
                 .build();
-        assertThatThrownBy(() -> vehicleService.findVehicles(filter, PageRequest.of(0, 5)))
+        assertThatThrownBy(() -> vehicleService.findVehicles(query, PageRequest.of(0, 5)))
                 .isInstanceOf(BusinessException.class);
     }
 
@@ -91,7 +89,7 @@ class VehicleServiceTest {
         Vehicle vehicle = sampleVehicle(1L, "ABC1D23");
         given(repository.findByIdAndAtivoTrue(1L)).willReturn(Optional.of(vehicle));
 
-        VehicleResponse response = vehicleService.getVehicle(1L);
+        VehicleView response = vehicleService.getVehicle(1L);
 
         assertThat(response.id()).isEqualTo(1L);
     }
@@ -105,12 +103,12 @@ class VehicleServiceTest {
 
     @Test
     void shouldCreateVehicle() {
-        VehicleRequest request = new VehicleRequest("Civic", "Honda", 2024, "Azul", "Sedan", "ABC1D23", new BigDecimal("100000"));
+        VehicleUpsertCommand command = new VehicleUpsertCommand("Civic", "Honda", 2024, "Azul", "Sedan", "ABC1D23", new BigDecimal("100000"));
         Vehicle saved = sampleVehicle(1L, "ABC1D23");
         given(repository.existsByPlaca("ABC1D23")).willReturn(false);
         given(repository.save(any(Vehicle.class))).willReturn(saved);
 
-        VehicleResponse response = vehicleService.createVehicle(request);
+        VehicleView response = vehicleService.createVehicle(command);
 
         assertThat(response.id()).isEqualTo(1L);
         verify(repository).save(any(Vehicle.class));
@@ -118,21 +116,21 @@ class VehicleServiceTest {
 
     @Test
     void shouldNotCreateWhenPlateExists() {
-        VehicleRequest request = new VehicleRequest("Civic", "Honda", 2024, "Azul", "Sedan", "ABC1D23", new BigDecimal("100000"));
+        VehicleUpsertCommand command = new VehicleUpsertCommand("Civic", "Honda", 2024, "Azul", "Sedan", "ABC1D23", new BigDecimal("100000"));
         given(repository.existsByPlaca("ABC1D23")).willReturn(true);
-        assertThatThrownBy(() -> vehicleService.createVehicle(request))
+        assertThatThrownBy(() -> vehicleService.createVehicle(command))
                 .isInstanceOf(BusinessException.class);
     }
 
     @Test
     void shouldUpdateVehicle() {
         Vehicle existing = sampleVehicle(1L, "ABC1D23");
-        VehicleRequest request = new VehicleRequest("Civic", "Honda", 2024, "Azul", "Sedan", "ABC1D23", new BigDecimal("120000"));
+        VehicleUpsertCommand command = new VehicleUpsertCommand("Civic", "Honda", 2024, "Azul", "Sedan", "ABC1D23", new BigDecimal("120000"));
         given(repository.findByIdAndAtivoTrue(1L)).willReturn(Optional.of(existing));
         given(repository.existsByPlacaAndIdNot("ABC1D23", 1L)).willReturn(false);
         given(repository.save(any(Vehicle.class))).willReturn(existing);
 
-        VehicleResponse response = vehicleService.updateVehicle(1L, request);
+        VehicleView response = vehicleService.updateVehicle(1L, command);
 
         assertThat(response.modelo()).isEqualTo("Civic");
         verify(repository).save(existing);
@@ -144,15 +142,15 @@ class VehicleServiceTest {
         given(repository.findById(1L)).willReturn(Optional.of(existing));
         given(repository.save(any(Vehicle.class))).willReturn(existing);
 
-        VehiclePatchRequest patch = new VehiclePatchRequest(null, null, null, "Preto", null, null, null, null);
-        VehicleResponse response = vehicleService.patchVehicle(1L, patch);
+        VehiclePatchCommand patch = new VehiclePatchCommand(null, null, null, "Preto", null, null, null, null);
+        VehicleView response = vehicleService.patchVehicle(1L, patch);
 
         assertThat(response.cor()).isEqualTo("Preto");
     }
 
     @Test
     void shouldRejectEmptyPatch() {
-        VehiclePatchRequest patch = new VehiclePatchRequest(null, null, null, null, null, null, null, null);
+        VehiclePatchCommand patch = new VehiclePatchCommand(null, null, null, null, null, null, null, null);
         given(repository.findById(1L)).willReturn(Optional.of(sampleVehicle(1L, "ABC1D23")));
 
         assertThatThrownBy(() -> vehicleService.patchVehicle(1L, patch))
@@ -172,7 +170,7 @@ class VehicleServiceTest {
 
     @Test
     void shouldReportByMarca() {
-        given(repository.aggregateByMarca()).willReturn(List.of());
+        given(repository.aggregateByMarca()).willReturn(List.of(new BrandReport("Fiat", 2L)));
         vehicleService.reportByMarca();
         verify(repository).aggregateByMarca();
     }
@@ -185,8 +183,8 @@ class VehicleServiceTest {
                 .ano(2024)
                 .cor("Prata")
                 .descricao("Desc")
-                .placa(Placa.of(plate))
-                .preco(Preco.usd(new BigDecimal("10000")))
+                .placa(plate)
+                .precoUsd(new BigDecimal("10000"))
                 .ativo(true)
                 .build();
     }

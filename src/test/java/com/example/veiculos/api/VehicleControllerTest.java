@@ -1,9 +1,10 @@
 package com.example.veiculos.api;
 
 import com.example.veiculos.api.dto.VehicleRequest;
-import com.example.veiculos.repository.VehicleRepository;
-import com.example.veiculos.application.port.out.CurrencyPort;
+import com.example.veiculos.application.command.VehicleUpsertCommand;
 import com.example.veiculos.application.port.in.VehicleUseCase;
+import com.example.veiculos.application.port.out.CurrencyPort;
+import com.example.veiculos.repository.VehicleRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.empty;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,7 +87,7 @@ class VehicleControllerTest {
     @WithMockUser(username = "admin", roles = {"ADMIN"})
     void shouldReturn409WhenDuplicatePlate() throws Exception {
         VehicleRequest request = new VehicleRequest("Pulse", "Fiat", 2024, "Vermelha", "SUV", "MNO6P78", new BigDecimal("120000"));
-        vehicleService.createVehicle(request);
+        vehicleService.createVehicle(toCommand(request));
 
         mockMvc.perform(post("/veiculos")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -99,7 +99,7 @@ class VehicleControllerTest {
     @Test
     @WithMockUser(username = "user", roles = {"USER"})
     void shouldListWithPaginationAndFilters() throws Exception {
-        vehicleService.createVehicle(new VehicleRequest("Compass", "Jeep", 2024, "Preto", "SUV", "PLQ1R23", new BigDecimal("180000")));
+        vehicleService.createVehicle(toCommand(new VehicleRequest("Compass", "Jeep", 2024, "Preto", "SUV", "PLQ1R23", new BigDecimal("180000"))));
         mockMvc.perform(get("/veiculos?marca=Jeep&page=0&size=5")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -138,5 +138,17 @@ class VehicleControllerTest {
                 .andDo(print())
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("obrigat")));
+    }
+
+    private VehicleUpsertCommand toCommand(VehicleRequest request) {
+        return new VehicleUpsertCommand(
+                request.modelo(),
+                request.marca(),
+                request.ano(),
+                request.cor(),
+                request.descricao(),
+                request.placa(),
+                request.precoBrl()
+        );
     }
 }

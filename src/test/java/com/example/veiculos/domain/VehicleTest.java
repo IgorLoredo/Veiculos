@@ -19,8 +19,8 @@ class VehicleTest {
                 .ano(2024)
                 .cor("Azul")
                 .descricao("Hatch")
-                .placa(com.example.veiculos.domain.model.valueobjects.Placa.of("ABC1D23"))
-                .preco(com.example.veiculos.domain.model.valueobjects.Preco.usd(new BigDecimal("20000")))
+                .placa("ABC1D23")
+                .precoUsd(new BigDecimal("20000"))
                 .build();
 
         vehicle.onCreate();
@@ -38,8 +38,8 @@ class VehicleTest {
                 .ano(2023)
                 .cor("Prata")
                 .descricao("Hatch")
-                .placa(com.example.veiculos.domain.model.valueobjects.Placa.of("DEF2G34"))
-                .preco(com.example.veiculos.domain.model.valueobjects.Preco.usd(new BigDecimal("18000")))
+                .placa("DEF2G34")
+                .precoUsd(new BigDecimal("18000"))
                 .ativo(false)
                 .build();
 
@@ -56,8 +56,8 @@ class VehicleTest {
                 .ano(2024)
                 .cor("Preto")
                 .descricao("SUV")
-                .placa(com.example.veiculos.domain.model.valueobjects.Placa.of("HIJ3K45"))
-                .preco(com.example.veiculos.domain.model.valueobjects.Preco.usd(new BigDecimal("32000")))
+                .placa("HIJ3K45")
+                .precoUsd(new BigDecimal("32000"))
                 .build();
         vehicle.onCreate();
 

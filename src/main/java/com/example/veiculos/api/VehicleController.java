@@ -2,13 +2,15 @@ package com.example.veiculos.api;
 
 import com.example.veiculos.api.dto.BrandReportItem;
 import com.example.veiculos.api.dto.PagedResponse;
-import com.example.veiculos.application.query.VehicleFilter;
 import com.example.veiculos.api.dto.VehiclePatchRequest;
 import com.example.veiculos.api.dto.VehicleRequest;
 import com.example.veiculos.api.dto.VehicleResponse;
+import com.example.veiculos.api.mapper.VehicleApiMapper;
+import com.example.veiculos.application.dto.PageResult;
+import com.example.veiculos.application.dto.VehicleView;
 import com.example.veiculos.application.port.in.VehicleReportUseCase;
 import com.example.veiculos.application.port.in.VehicleUseCase;
-import com.example.veiculos.application.port.out.CurrencyPort;
+import com.example.veiculos.application.query.VehicleSearchQuery;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +33,7 @@ public class VehicleController {
 
     private final VehicleUseCase vehicleService;
     private final VehicleReportUseCase vehicleReportUseCase;
-    private final CurrencyPort currencyService;
+    private final VehicleApiMapper vehicleApiMapper;
 
     @GetMapping
     public PagedResponse<VehicleResponse> list(
@@ -46,27 +48,21 @@ public class VehicleController {
         log.info("List vehicles page={} size={} filtersProvided={}",
                 pageable.getPageNumber(), pageable.getPageSize(),
                 marca.isPresent() || ano.isPresent() || cor.isPresent() || minPreco.isPresent() || maxPreco.isPresent() || ativo.isPresent());
-        VehicleFilter filter = VehicleFilter.builder()
-                .marca(marca.orElse(null))
-                .ano(ano.orElse(null))
-                .cor(cor.orElse(null))
-                .minPrecoUsd(minPreco.map(currencyService::convertBrlToUsd).orElse(null))
-                .maxPrecoUsd(maxPreco.map(currencyService::convertBrlToUsd).orElse(null))
-                .ativo(ativo.orElse(null))
-                .build();
-        return vehicleService.findVehicles(filter, pageable);
+        VehicleSearchQuery query = vehicleApiMapper.toQuery(marca, ano, cor, minPreco, maxPreco, ativo);
+        PageResult<VehicleView> result = vehicleService.findVehicles(query, pageable);
+        return vehicleApiMapper.toPagedResponse(result);
     }
 
     @GetMapping("/{id}")
     public VehicleResponse detail(@PathVariable Long id) {
         log.info("Get vehicle detail id={}", id);
-        return vehicleService.getVehicle(id);
+        return vehicleApiMapper.toResponse(vehicleService.getVehicle(id));
     }
 
     @GetMapping("/relatorios/por-marca")
     public List<BrandReportItem> reportPorMarca() {
         log.info("Generate report by marca");
-        return vehicleReportUseCase.reportByMarca();
+        return vehicleApiMapper.toReportItems(vehicleReportUseCase.reportByMarca());
     }
 
     @PostMapping
@@ -74,21 +70,21 @@ public class VehicleController {
     @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse create(@Valid @RequestBody VehicleRequest request) {
         log.info("Create vehicle model={} brand={}", request.modelo(), request.marca());
-        return vehicleService.createVehicle(request);
+        return vehicleApiMapper.toResponse(vehicleService.createVehicle(vehicleApiMapper.toCommand(request)));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse update(@PathVariable Long id, @Valid @RequestBody VehicleRequest request) {
         log.info("Update vehicle id={} model={} brand={}", id, request.modelo(), request.marca());
-        return vehicleService.updateVehicle(id, request);
+        return vehicleApiMapper.toResponse(vehicleService.updateVehicle(id, vehicleApiMapper.toCommand(request)));
     }
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse patch(@PathVariable Long id, @Valid @RequestBody VehiclePatchRequest request) {
         log.info("Patch vehicle id={} fieldsProvided=true", id);
-        return vehicleService.patchVehicle(id, request);
+        return vehicleApiMapper.toResponse(vehicleService.patchVehicle(id, vehicleApiMapper.toCommand(request)));
     }
 
     @DeleteMapping("/{id}")

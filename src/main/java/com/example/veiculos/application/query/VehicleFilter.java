@@ -5,6 +5,10 @@ import lombok.Builder;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+/**
+ * Filtro interno usado pelo adaptador de persistência. Os valores monetários são esperados em USD,
+ * preservando a base de dados em uma única moeda.
+ */
 @Builder
 public record VehicleFilter(
         String marca,
