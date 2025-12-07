@@ -48,7 +48,7 @@ public class CurrencyService implements CurrencyPort {
             return cachedLocal;
         }
 
-        log.info("Fetching USD/BRL rate from external APIs");
+        log.info("Cache miss (Redis/local). Fetching USD/BRL rate from external APIs");
         BigDecimal rate = fetchRateFromApis();
         cacheRate(rate);
         return rate;
@@ -111,8 +111,12 @@ public class CurrencyService implements CurrencyPort {
         if (primary.isPresent()) {
             return primary.get();
         }
+        log.info("Primary rate source failed/empty. Falling back to Frankfurter");
         Optional<BigDecimal> fallback = fetchFromFrankfurter();
-        return fallback.orElseThrow(() -> new ExternalServiceException("Nao foi possivel recuperar a cotacao USD/BRL"));
+        return fallback.orElseThrow(() -> {
+            log.error("All rate sources failed (AwesomeAPI and Frankfurter)");
+            return new ExternalServiceException("Nao foi possivel recuperar a cotacao USD/BRL");
+        });
     }
 
     private Optional<BigDecimal> fetchFromAwesomeApi() {

@@ -1,98 +1,55 @@
-## Desafio Tinnova - API de Veiculos
+## Veículos API
 
-API REST em Spring Boot para gestao de veiculos com autenticacao JWT, conversao de preco para USD com cache em Redis, filtros, paginacao e documentacao via Swagger.
+Aplicação REST em Spring Boot para gestão de veículos com autenticação JWT, conversão de preço USD/BRL (cache Redis/local), filtros avançados e documentação OpenAPI.
 
-### Arquitetura (Hexagonal)
-- Dominio (`core/domain`): entidades e regras de negocio.
-- Portas (`core/ports`): entrada/saida para casos de uso e integracoes.
-- Aplicacao (`application`): commands/queries/view models e orquestracao de casos de uso (`application/service/VehicleService` implementa `VehicleUseCase`/`VehicleReportUseCase`).
-- Adaptador de entrada: REST em `infrastructure/adapters/input/web/rest` (DTOs + `VehicleApiMapper`) traduz HTTP -> commands/views.
-- Adaptadores de saida: `infrastructure/adapters/output/persistence/jpa` (JPA + Specifications) implementa `VehicleRepositoryPort`; `infrastructure/adapters/output/external/CurrencyService` implementa `CurrencyPort` usando RestTemplate + Redis/local cache.
-- Filtros de preco chegam em BRL na borda e sao convertidos para USD dentro do caso de uso antes de atingir o repositorio.
+### Visão geral
+- **Stack**: Java 21, Spring Boot 3.3, Spring Security, Spring Data JPA (H2), Redis (opcional), MapStruct, Lombok, Jacoco.
+- **Domínio e casos de uso** seguem **arquitetura hexagonal**: domínio/portas isoladas, adaptadores explícitos, conversão de moeda feita no caso de uso.
+- **Segurança**: JWT com roles `USER` (GET) e `ADMIN` (CRUD). Login em `/auth/login`.
+- **Dados**: H2 em memória por padrão; preços armazenados em USD para consistência; filtros aceitam valores em BRL na borda e são convertidos internamente.
 
-### Como executar localmente
-- Requisitos: Java 21+, Maven Wrapper (mvnw) incluso. Redis e opcional para cache de cotacao (sem Redis o cache cai para memoria local).
+### Organização dos módulos
+- `core/domain`: entidade `Vehicle` e exceções de domínio.
+- `core/ports`: contratos de entrada (`VehicleUseCase`, `AuthUseCase` etc.) e saída (`VehicleRepositoryPort`, `CurrencyPort`).
+- `application`: commands/queries/view models e serviços de caso de uso (`application/service/VehicleService`).
+- `infrastructure/adapters/input/web`: REST controllers, DTOs e mappers; segurança (JWT).
+- `infrastructure/adapters/output/persistence/jpa`: Spring Data JPA, specifications e adapter do repositório.
+- `infrastructure/adapters/output/external`: cliente de câmbio com cache (Redis/local).
+- `infrastructure/config`: beans de infraestrutura (RestTemplate, Security, OpenAPI etc.).
+
+### Endpoints principais
+- `POST /auth/login` — retorna JWT.
+- `GET /veiculos` — paginação, ordenação e filtros (`marca`, `ano`, `cor`, `minPreco`, `maxPreco`, `ativo`).
+- `GET /veiculos/{id}` — detalhe.
+- `GET /veiculos/relatorios/por-marca` — agregação por marca.
+- `POST|PUT|PATCH|DELETE /veiculos` — operações administrativas (role `ADMIN`).
+
+### Execução local
+- Pré-requisitos: Java 21+, Maven Wrapper incluso. Redis é opcional (se ausente, usa cache local).
 - Subir a API: `./mvnw spring-boot:run`
-- Enderecos uteis:
-  - Swagger/OpenAPI: `http://localhost:8080/swagger-ui.html`
-  - H2 console: `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:veiculos`, usuario `sa`, senha vazia)
+- URLs úteis:
+  - Swagger UI: `http://localhost:8080/swagger-ui.html`
+  - H2 Console: `http://localhost:8080/h2-console` (JDBC `jdbc:h2:mem:veiculos`, user `sa`, senha vazia)
 
-### Executando com Docker
-1) Gerar imagem:
-```
+### Docker
+```bash
 docker build -t veiculos-api .
-```
-2) Rodar container (Redis opcional):
-```
 docker run -p 8080:8080 \
   -e SPRING_REDIS_HOST=localhost \
   veiculos-api
 ```
-Configure `SPRING_REDIS_HOST`/`SPRING_REDIS_PORT` se tiver um Redis acessivel; caso contrario, remova a variavel.
+Remova a variável de Redis se não houver instância disponível.
 
-### Autenticacao
-- Login: `POST /auth/login` com JSON `{"username":"admin","password":"admin123"}` ou `{"username":"user","password":"user123"}`.
-- Use o token retornado no header `Authorization: Bearer <token>`.
-- Perfis: USER (somente GETs), ADMIN (GET/POST/PUT/PATCH/DELETE).
+### Testes e qualidade
+- Executar testes: `./mvnw test`
+- Cobertura Jacoco gerada em `target/site/jacoco/index.html`.
+- Testes abrangem controllers, casos de uso, adapters JPA, segurança (JWT) e serviço de câmbio com cache/fallback.
 
-### Principais endpoints
-- `GET /veiculos` — paginacao, ordenacao e filtros por `marca`, `ano`, `cor`, `minPreco`, `maxPreco` (valores em BRL, convertidos internamente para USD).
-- `GET /veiculos/{id}` — detalhe.
-- `GET /veiculos/relatorios/por-marca` — contagem agrupada por marca.
-- `POST /veiculos` — cria veiculo (ADMIN).
-- `PUT /veiculos/{id}` — atualizacao completa (ADMIN).
-- `PATCH /veiculos/{id}` — atualizacao parcial (ADMIN).
-- `DELETE /veiculos/{id}` — soft delete (`ativo=false`, ADMIN).
-
-### Conversao de preco
-- Requests recebem `precoBrl` e sao armazenados em USD.
-- Cotacao buscada em `https://economia.awesomeapi.com.br/json/last/USD-BRL` com fallback em `https://api.frankfurter.app/latest?from=USD&to=BRL`.
-- Valor da cotacao cacheado no Redis com TTL configuravel (`currency.cache.ttl-minutes`, padrao 30). Falhas de Redis usam cache em memoria.
-
-### Testes
-- Executar: `./mvnw test`
-- Cobertura inclui servicos (placa duplicada, filtros, patch invalido), controllers (401/403/409 e payload de erro), repositorio (filtros e constraint de placa) e integracao completa (login -> criar -> listar/filtrar -> detalhar -> relatorio).
+### Decisões chave
+- **Hexagonal**: controllers só conhecem DTOs REST; casos de uso conversam via ports e view models; adapters de saída convertem para persistência/HTTP.
+- **Moeda**: preços persistidos em USD; filtros em BRL convertidos no caso de uso antes de atingir o repositório.
+- **Cache de câmbio**: Redis com TTL configurável (`currency.cache.ttl-minutes`, padrão 30); fallback para cache local se Redis indisponível.
 
 ### Credenciais de exemplo
 - ADMIN: `admin / admin123`
 - USER: `user / user123`
-
-### Exemplos rapidos com curl
-Autenticacao e export do token:
-```bash
-TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123"}' | jq -r .token)
-```
-
-Criar veiculo (ADMIN):
-```bash
-curl -X POST http://localhost:8080/veiculos \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "modelo":"Pulse",
-    "marca":"Fiat",
-    "ano":2024,
-    "cor":"Vermelha",
-    "descricao":"SUV compacto",
-    "placa":"ABC1D23",
-    "precoBrl":120000
-  }'
-```
-
-Listar com filtros (USER/ADMIN):
-```bash
-curl -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:8080/veiculos?marca=Fiat&cor=Vermelha&minPreco=50000&maxPreco=150000"
-```
-
-Detalhe de veiculo:
-```bash
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/veiculos/1
-```
-
-Relatorio por marca:
-```bash
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/veiculos/relatorios/por-marca
-```
